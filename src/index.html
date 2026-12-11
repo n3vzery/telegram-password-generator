@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,154 +7,199 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
-    --bg: var(--tg-theme-bg-color, #0e1621);
-    --surface: var(--tg-theme-secondary-bg-color, #17212b);
-    --text: var(--tg-theme-text-color, #ffffff);
-    --muted: var(--tg-theme-hint-color, #7f91a4);
-    --accent: var(--tg-theme-button-color, #2ea6ff);
-    --accent-text: var(--tg-theme-button-text-color, #ffffff);
-    --border: rgba(127, 145, 164, .25);
+    --bg: var(--tg-theme-bg-color, #101820);
+    --surface: var(--tg-theme-secondary-bg-color, #1b2733);
+    --field: var(--tg-theme-bg-color, #131e29);
+    --text: var(--tg-theme-text-color, #f2f5f8);
+    --muted: var(--tg-theme-hint-color, #93a5b5);
+    --accent: var(--tg-theme-button-color, #175ddc);
+    --border: rgba(147, 165, 181, .35);
+    --digit: #4da3ff;
+    --symbol: #ff6b5e;
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+    margin: 0 auto; padding: 16px; max-width: 560px;
+    background: var(--bg); color: var(--text);
     font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
+  h1 { font-size: 20px; margin: 4px 0 16px; font-weight: 650; }
+  h2 { font-size: 16px; margin: 24px 0 10px; font-weight: 650; }
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
   .tabs {
-    display: flex; gap: 4px; padding: 4px; border: 1px solid var(--border);
-    border-radius: 999px; background: var(--surface);
+    display: flex; border: 1px solid var(--border); border-radius: 999px;
+    padding: 3px; background: var(--surface);
   }
   .tabs button {
-    flex: 1; border: 0; border-radius: 999px; padding: 10px 4px;
-    background: transparent; color: var(--muted); font: inherit; font-weight: 600;
-    cursor: pointer;
+    flex: 1; min-height: 44px; border: 0; border-radius: 999px;
+    background: transparent; color: var(--text); font-weight: 550;
   }
-  .tabs button.active { background: #d7e3f4; color: #17212b; }
+  .tabs button + button { border-left: 1px solid var(--border); border-radius: 0; }
+  .tabs button.active { background: #d9e6f5; color: #14202c; border-radius: 999px; }
   .output {
-    margin-top: 16px; padding: 18px; border: 1px solid var(--border);
-    border-radius: 16px; background: var(--surface);
+    display: flex; align-items: flex-start; gap: 8px; margin-top: 16px;
+    padding: 16px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface);
   }
+  .output-main { flex: 1; min-width: 0; }
   .value {
-    min-height: 56px; font: 600 20px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    font: 500 17px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     word-break: break-all; user-select: all;
   }
-  .meta { margin-top: 8px; color: var(--muted); font-size: 14px; }
-  .actions { display: flex; gap: 10px; margin-top: 14px; }
-  .actions button {
-    flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
-    border: 0; border-radius: 12px; padding: 13px; font: inherit; font-weight: 600;
-    cursor: pointer; background: var(--accent); color: var(--accent-text);
+  .value .d { color: var(--digit); }
+  .value .s { color: var(--symbol); }
+  .meta { margin-top: 6px; color: var(--muted); font-size: 14px; }
+  .icon-btn {
+    flex: none; width: 44px; height: 44px; display: grid; place-items: center;
+    border: 0; border-radius: 8px; background: transparent; color: var(--text);
   }
-  .actions button.secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
-  .actions svg { width: 18px; height: 18px; }
-  .panel { margin-top: 16px; padding: 6px 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
-  .row {
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    padding: 14px 0; border-bottom: 1px solid var(--border);
+  .icon-btn:active { background: var(--field); }
+  .icon-btn svg { width: 22px; height: 22px; }
+  .card {
+    border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface); padding: 16px;
   }
-  .row:last-child { border-bottom: 0; }
-  .row label { flex: 1; }
-  .row .hint { display: block; color: var(--muted); font-size: 13px; }
-  input[type="range"] { width: 150px; accent-color: var(--accent); }
-  .num { min-width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
-  .switch { position: relative; width: 50px; height: 30px; flex: none; }
-  .switch input { opacity: 0; width: 0; height: 0; }
-  .switch span {
-    position: absolute; inset: 0; border-radius: 999px; background: var(--border);
-    transition: background .15s;
+  .card + .card { margin-top: 16px; }
+  .card h3 { margin: 0 0 12px; font-size: 16px; font-weight: 650; }
+  label.field { display: block; font-weight: 550; margin-bottom: 8px; }
+  input[type="number"], input[type="text"], select {
+    width: 100%; min-height: 48px; padding: 10px 12px; font: inherit;
+    color: var(--text); background: var(--field);
+    border: 1px solid var(--border); border-radius: 8px;
   }
-  .switch span::after {
-    content: ""; position: absolute; width: 24px; height: 24px; left: 3px; top: 3px;
-    border-radius: 50%; background: #fff; transition: transform .15s;
+  .hint { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+  .checks { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+  .check {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+    cursor: pointer;
   }
-  .switch input:checked + span { background: var(--accent); }
-  .switch input:checked + span::after { transform: translateX(20px); }
-  select {
-    background: var(--bg); color: var(--text); border: 1px solid var(--border);
-    border-radius: 10px; padding: 8px; font: inherit;
+  .check input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
+  .stack > * + * { margin-top: 4px; }
+  details.history {
+    margin-top: 16px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface); padding: 4px 16px;
   }
-  .note { margin-top: 16px; color: var(--muted); font-size: 13px; text-align: center; }
+  details.history summary {
+    min-height: 48px; display: flex; align-items: center; cursor: pointer;
+    font-weight: 550; list-style: none;
+  }
+  details.history summary::-webkit-details-marker { display: none; }
+  details.history summary::after { content: ">"; margin-left: auto; color: var(--muted); }
+  details.history[open] summary::after { content: "v"; }
+  .history-item {
+    display: flex; align-items: center; gap: 8px; padding: 10px 0;
+    border-top: 1px solid var(--border);
+    font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    word-break: break-all;
+  }
+  .history-item span { flex: 1; min-width: 0; }
+  .history-empty { padding: 0 0 14px; color: var(--muted); font-size: 14px; }
+  .note { margin-top: 20px; color: var(--muted); font-size: 13px; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
+  <h1>Generator</h1>
+
   <div class="tabs" role="tablist">
-    <button id="tab-password" class="active">Password</button>
-    <button id="tab-passphrase">Passphrase</button>
-    <button id="tab-username">Username</button>
+    <button id="tab-password" class="active" role="tab">Password</button>
+    <button id="tab-passphrase" role="tab">Passphrase</button>
+    <button id="tab-username" role="tab">Username</button>
   </div>
 
   <div class="output">
-    <div class="value" id="value"></div>
-    <div class="meta" id="meta"></div>
-    <div class="actions">
-      <button id="copy">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-        <span id="copy-label">Копировать</span>
-      </button>
-      <button id="regen" class="secondary">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-        Ещё
-      </button>
+    <div class="output-main">
+      <div class="value" id="value"></div>
+      <div class="meta" id="meta"></div>
+    </div>
+    <button class="icon-btn" id="regen" aria-label="Generate again" title="Generate again">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+    <button class="icon-btn" id="copy" aria-label="Copy" title="Copy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+    </button>
+  </div>
+
+  <h2>Options</h2>
+
+  <div id="panel-password">
+    <div class="card">
+      <label class="field" for="pw-length">Length</label>
+      <input type="number" id="pw-length" min="5" max="128" value="20" inputmode="numeric">
+      <p class="hint">Value must be between 5 and 128. Use 14 characters or more to generate a strong password.</p>
+    </div>
+    <div class="card">
+      <h3>Include</h3>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="pw-upper" checked> A-Z</label>
+        <label class="check"><input type="checkbox" id="pw-lower" checked> a-z</label>
+        <label class="check"><input type="checkbox" id="pw-digits" checked> 0-9</label>
+        <label class="check"><input type="checkbox" id="pw-symbols" checked> !@#$%^&amp;*</label>
+      </div>
+      <div class="two">
+        <div>
+          <label class="field" for="pw-min-numbers">Minimum numbers</label>
+          <input type="number" id="pw-min-numbers" min="0" max="128" value="1" inputmode="numeric">
+        </div>
+        <div>
+          <label class="field" for="pw-min-special">Minimum special</label>
+          <input type="number" id="pw-min-special" min="0" max="128" value="1" inputmode="numeric">
+        </div>
+      </div>
+      <div class="stack" style="margin-top:8px">
+        <label class="check"><input type="checkbox" id="pw-ambiguous"> Avoid ambiguous characters</label>
+      </div>
     </div>
   </div>
 
-  <div class="panel" id="panel-password">
-    <div class="row">
-      <label>Длина</label>
-      <input type="range" id="pw-length" min="8" max="64" value="20">
-      <span class="num" id="pw-length-num">20</span>
+  <div id="panel-passphrase" hidden>
+    <div class="card">
+      <label class="field" for="pp-words">Number of words</label>
+      <input type="number" id="pp-words" min="3" max="20" value="6" inputmode="numeric">
+      <p class="hint">Value must be between 3 and 20. Use 6 words or more to generate a strong passphrase.</p>
     </div>
-    <div class="row"><label>Заглавные буквы<span class="hint">A-Z</span></label>
-      <label class="switch"><input type="checkbox" id="pw-upper" checked><span></span></label></div>
-    <div class="row"><label>Строчные буквы<span class="hint">a-z</span></label>
-      <label class="switch"><input type="checkbox" id="pw-lower" checked><span></span></label></div>
-    <div class="row"><label>Цифры<span class="hint">0-9</span></label>
-      <label class="switch"><input type="checkbox" id="pw-digits" checked><span></span></label></div>
-    <div class="row"><label>Символы<span class="hint">!@#$%^&amp;*</span></label>
-      <label class="switch"><input type="checkbox" id="pw-symbols" checked><span></span></label></div>
-    <div class="row"><label>Без похожих символов<span class="hint">убрать 0 O 1 l I</span></label>
-      <label class="switch"><input type="checkbox" id="pw-ambiguous"><span></span></label></div>
+    <div class="card">
+      <label class="field" for="pp-sep">Word separator</label>
+      <input type="text" id="pp-sep" value="-" maxlength="3" autocomplete="off">
+      <div class="stack" style="margin-top:8px">
+        <label class="check"><input type="checkbox" id="pp-cap"> Capitalize</label>
+        <label class="check"><input type="checkbox" id="pp-number"> Include number</label>
+      </div>
+    </div>
   </div>
 
-  <div class="panel" id="panel-passphrase" hidden>
-    <div class="row">
-      <label>Слов</label>
-      <input type="range" id="pp-words" min="3" max="10" value="5">
-      <span class="num" id="pp-words-num">5</span>
-    </div>
-    <div class="row"><label>Разделитель</label>
-      <select id="pp-sep">
-        <option value="-" selected>дефис -</option>
-        <option value="_">подчёркивание _</option>
-        <option value=".">точка .</option>
-        <option value=" ">пробел</option>
-      </select></div>
-    <div class="row"><label>Каждое слово с заглавной</label>
-      <label class="switch"><input type="checkbox" id="pp-cap" checked><span></span></label></div>
-    <div class="row"><label>Добавить цифру в конец</label>
-      <label class="switch"><input type="checkbox" id="pp-digit"><span></span></label></div>
-  </div>
-
-  <div class="panel" id="panel-username" hidden>
-    <div class="row"><label>Тип</label>
+  <div id="panel-username" hidden>
+    <div class="card">
+      <label class="field" for="un-type">Type</label>
       <select id="un-type">
-        <option value="words" selected>два слова</option>
-        <option value="word">одно слово</option>
-        <option value="random">случайные символы</option>
-      </select></div>
-    <div class="row"><label>С заглавной буквы</label>
-      <label class="switch"><input type="checkbox" id="un-cap" checked><span></span></label></div>
-    <div class="row"><label>Добавить число</label>
-      <label class="switch"><input type="checkbox" id="un-number" checked><span></span></label></div>
+        <option value="word" selected>Random word</option>
+        <option value="words">Two random words</option>
+        <option value="random">Random characters</option>
+      </select>
+      <div class="stack" style="margin-top:8px">
+        <label class="check"><input type="checkbox" id="un-cap" checked> Capitalize</label>
+        <label class="check"><input type="checkbox" id="un-number" checked> Include number</label>
+      </div>
+    </div>
   </div>
 
-  <p class="note">Генерация происходит на этом устройстве через crypto.getRandomValues. Значение никуда не отправляется и не сохраняется.</p>
+  <details class="history" id="history">
+    <summary>Generator history</summary>
+    <div id="history-list"><p class="history-empty">Nothing yet. History is kept in memory only and cleared when you close the app.</p></div>
+  </details>
+
+  <p class="note">Generated on this device with crypto.getRandomValues. Values are never sent anywhere or stored. Only your options are remembered.</p>
 
 <script>
   const WORDS = __WORDLIST__;
   const $ = (id) => document.getElementById(id);
   let mode = 'password';
+  let current = '';
+  const history = [];
 
   // Uniform random integer in [0, max) via rejection sampling.
   function randInt(max) {
@@ -164,40 +209,50 @@
     return buf[0] % max;
   }
   const pick = (arr) => arr[randInt(arr.length)];
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Number(v) || lo));
 
   function genPassword() {
-    const sets = [];
-    if ($('pw-upper').checked) sets.push('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
-    if ($('pw-lower').checked) sets.push('abcdefghijklmnopqrstuvwxyz');
-    if ($('pw-digits').checked) sets.push('0123456789');
-    if ($('pw-symbols').checked) sets.push('!@#$%^&*()-_=+[]{};:,.<>?');
-    if (!sets.length) sets.push('abcdefghijklmnopqrstuvwxyz');
-    let pool = sets.join('');
-    if ($('pw-ambiguous').checked) pool = pool.replace(/[0O1lI]/g, '');
-    const length = Number($('pw-length').value);
-    // Guarantee at least one char from each enabled set, then shuffle.
-    const chars = sets.map((s) => {
-      const clean = $('pw-ambiguous').checked ? s.replace(/[0O1lI]/g, '') : s;
-      return clean[randInt(clean.length)];
-    });
+    const length = clamp($('pw-length').value, 5, 128);
+    const avoid = $('pw-ambiguous').checked;
+    const clean = (s) => avoid ? s.replace(/[0O1lI]/g, '') : s;
+    const sets = {
+      upper: $('pw-upper').checked ? clean('ABCDEFGHIJKLMNOPQRSTUVWXYZ') : '',
+      lower: $('pw-lower').checked ? clean('abcdefghijklmnopqrstuvwxyz') : '',
+      digits: $('pw-digits').checked ? clean('0123456789') : '',
+      symbols: $('pw-symbols').checked ? '!@#$%^&*' : '',
+    };
+    if (!sets.upper && !sets.lower && !sets.digits && !sets.symbols) {
+      sets.lower = clean('abcdefghijklmnopqrstuvwxyz');
+    }
+    const pool = Object.values(sets).join('');
+    const chars = [];
+    const take = (set, n) => {
+      for (let i = 0; i < n && chars.length < length; i++) {
+        chars.push(set[randInt(set.length)]);
+      }
+    };
+    if (sets.digits) take(sets.digits, clamp($('pw-min-numbers').value, 0, length));
+    if (sets.symbols) take(sets.symbols, clamp($('pw-min-special').value, 0, length));
+    if (sets.upper) take(sets.upper, 1);
+    if (sets.lower) take(sets.lower, 1);
     while (chars.length < length) chars.push(pool[randInt(pool.length)]);
     for (let i = chars.length - 1; i > 0; i--) {
       const j = randInt(i + 1);
       [chars[i], chars[j]] = [chars[j], chars[i]];
     }
     const bits = Math.round(length * Math.log2(pool.length));
-    return { value: chars.join(''), meta: `Энтропия: около ${bits} бит` };
+    return { value: chars.join(''), meta: `Length: ${length} · about ${bits} bits of entropy` };
   }
 
   function genPassphrase() {
-    const count = Number($('pp-words').value);
+    const count = clamp($('pp-words').value, 3, 20);
     const sep = $('pp-sep').value;
     let words = Array.from({ length: count }, () => pick(WORDS));
     if ($('pp-cap').checked) words = words.map((w) => w[0].toUpperCase() + w.slice(1));
     let value = words.join(sep);
     let bits = count * Math.log2(WORDS.length);
-    if ($('pp-digit').checked) { value += randInt(10); bits += Math.log2(10); }
-    return { value, meta: `Энтропия: около ${Math.round(bits)} бит, список EFF из ${WORDS.length} слов` };
+    if ($('pp-number').checked) { value += randInt(10); bits += Math.log2(10); }
+    return { value, meta: `Length: ${value.length} · about ${Math.round(bits)} bits of entropy` };
   }
 
   function genUsername() {
@@ -207,39 +262,69 @@
     if (type === 'random') {
       const pool = 'abcdefghijklmnopqrstuvwxyz';
       value = Array.from({ length: 10 }, () => pool[randInt(pool.length)]).join('');
-      if ($('un-cap').checked) value = cap(value);
-    } else if (type === 'word') {
-      value = cap(pick(WORDS));
-    } else {
+      value = cap(value);
+    } else if (type === 'words') {
       value = cap(pick(WORDS)) + cap(pick(WORDS));
+    } else {
+      value = cap(pick(WORDS));
     }
-    if ($('un-number').checked) value += randInt(1000);
-    return { value, meta: 'Случайное имя пользователя' };
+    if ($('un-number').checked) value += String(randInt(10000)).padStart(4, '0');
+    return { value, meta: `Length: ${value.length}` };
   }
 
-  function generate() {
+  function renderValue(value) {
+    const el = $('value');
+    el.textContent = '';
+    for (const ch of value) {
+      const span = document.createElement('span');
+      if (/[0-9]/.test(ch)) span.className = 'd';
+      else if (/[^A-Za-z0-9]/.test(ch)) span.className = 's';
+      span.textContent = ch;
+      el.appendChild(span);
+    }
+  }
+
+  function renderHistory() {
+    const list = $('history-list');
+    list.textContent = '';
+    if (!history.length) {
+      const p = document.createElement('p');
+      p.className = 'history-empty';
+      p.textContent = 'Nothing yet. History is kept in memory only and cleared when you close the app.';
+      list.appendChild(p);
+      return;
+    }
+    for (const item of history) {
+      const row = document.createElement('div');
+      row.className = 'history-item';
+      const span = document.createElement('span');
+      span.textContent = item;
+      const btn = document.createElement('button');
+      btn.className = 'icon-btn';
+      btn.setAttribute('aria-label', 'Copy from history');
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+      btn.addEventListener('click', () => copyText(item));
+      row.append(span, btn);
+      list.appendChild(row);
+    }
+  }
+
+  function generate(pushHistory = true) {
+    if (pushHistory && current) {
+      history.unshift(current);
+      history.length = Math.min(history.length, 20);
+      renderHistory();
+    }
     const gen = mode === 'password' ? genPassword
       : mode === 'passphrase' ? genPassphrase : genUsername;
     const { value, meta } = gen();
-    $('value').textContent = value;
+    current = value;
+    renderValue(value);
     $('meta').textContent = meta;
-    $('copy-label').textContent = 'Копировать';
+    saveOptions();
   }
 
-  for (const name of ['password', 'passphrase', 'username']) {
-    $('tab-' + name).addEventListener('click', () => {
-      mode = name;
-      for (const n of ['password', 'passphrase', 'username']) {
-        $('tab-' + n).classList.toggle('active', n === name);
-        $('panel-' + n).hidden = n !== name;
-      }
-      generate();
-    });
-  }
-
-  $('regen').addEventListener('click', generate);
-  $('copy').addEventListener('click', async () => {
-    const text = $('value').textContent;
+  async function copyText(text) {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -250,22 +335,59 @@
       document.execCommand('copy');
       ta.remove();
     }
-    $('copy-label').textContent = 'Скопировано';
     window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success');
-  });
-
-  for (const id of ['pw-length', 'pp-words']) {
-    $(id).addEventListener('input', () => {
-      $(id + '-num').textContent = $(id).value;
-      generate();
-    });
   }
-  document.querySelectorAll('input[type="checkbox"], select').forEach((el) =>
-    el.addEventListener('change', generate));
 
+  const OPTION_IDS = [
+    'pw-length', 'pw-upper', 'pw-lower', 'pw-digits', 'pw-symbols',
+    'pw-min-numbers', 'pw-min-special', 'pw-ambiguous',
+    'pp-words', 'pp-sep', 'pp-cap', 'pp-number',
+    'un-type', 'un-cap', 'un-number',
+  ];
+  function saveOptions() {
+    try {
+      const data = { mode };
+      for (const id of OPTION_IDS) {
+        const el = $(id);
+        data[id] = el.type === 'checkbox' ? el.checked : el.value;
+      }
+      localStorage.setItem('generator-options', JSON.stringify(data));
+    } catch { /* options are a convenience, not a requirement */ }
+  }
+  function loadOptions() {
+    try {
+      const data = JSON.parse(localStorage.getItem('generator-options') || '{}');
+      for (const id of OPTION_IDS) {
+        if (!(id in data)) continue;
+        const el = $(id);
+        if (el.type === 'checkbox') el.checked = Boolean(data[id]);
+        else el.value = data[id];
+      }
+      if (['password', 'passphrase', 'username'].includes(data.mode)) mode = data.mode;
+    } catch { /* fall back to defaults */ }
+  }
+
+  function setMode(name) {
+    mode = name;
+    for (const n of ['password', 'passphrase', 'username']) {
+      $('tab-' + n).classList.toggle('active', n === name);
+      $('panel-' + n).hidden = n !== name;
+    }
+    generate();
+  }
+  for (const name of ['password', 'passphrase', 'username']) {
+    $('tab-' + name).addEventListener('click', () => setMode(name));
+  }
+
+  $('regen').addEventListener('click', () => generate());
+  $('copy').addEventListener('click', () => copyText(current));
+  document.querySelectorAll('input, select').forEach((el) =>
+    el.addEventListener('change', () => generate()));
+
+  loadOptions();
   window.Telegram?.WebApp?.ready();
   window.Telegram?.WebApp?.expand();
-  generate();
+  setMode(mode);
 </script>
 </body>
 </html>

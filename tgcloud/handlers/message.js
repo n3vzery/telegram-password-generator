@@ -9,9 +9,10 @@ export default async function (message) {
   await api.sendMessage({
     chat_id: message.chat.id,
     text:
-      'Генератор паролей, пассфраз и юзернеймов.\n\n' +
-      'Открой Mini App кнопкой меню внизу слева. Всё генерируется прямо ' +
-      'на твоём устройстве и никуда не отправляется, поэтому в чате ' +
-      'пароли не присылаю: они остались бы в истории переписки.',
+      'Password, passphrase and username generator.\n\n' +
+      'Open the Mini App from the menu button at the bottom left. ' +
+      'Everything is generated on your device and never sent anywhere, ' +
+      'so passwords are not sent in chat: they would stay in the ' +
+      'chat history.',
   });
 }

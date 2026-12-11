@@ -8,12 +8,17 @@ pass through Telegram's servers or sit in a chat history.
 
 ## Tabs
 
-- **Password**: length 8-64, upper/lower/digits/symbols toggles, optional
-  removal of ambiguous characters (`0 O 1 l I`).
-- **Passphrase**: 3-10 words from the EFF large wordlist (7776 words),
-  separator, capitalization and an optional trailing digit.
-- **Username**: one word, two words, or random letters, with an optional
-  number.
+- **Password**: length 5-128, upper/lower/digits/symbols toggles, minimum
+  numbers and special characters, optional removal of ambiguous
+  characters (`0 O 1 l I`).
+- **Passphrase**: 3-20 words from the EFF large wordlist (7776 words),
+  custom separator, capitalization and an optional trailing digit.
+- **Username**: random word, two random words, or random characters,
+  with capitalization and an optional number.
+
+The interface follows the Bitwarden generator layout. Options are
+remembered in localStorage; generated values are not stored, and the
+generator history lives in memory only for the current session.
 
 ## Build
 
