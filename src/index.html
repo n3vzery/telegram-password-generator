@@ -100,9 +100,36 @@
   .history-empty { padding: 0 0 14px; color: var(--muted); font-size: 14px; }
   .note { margin-top: 20px; color: var(--muted); font-size: 13px; }
   [hidden] { display: none !important; }
+  .btn {
+    min-height: 48px; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--field); color: var(--text); font-weight: 600;
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.danger { color: var(--symbol); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .btn-row .btn { flex: 1; }
+  .error { color: var(--symbol); font-size: 14px; margin: 10px 0 0; min-height: 20px; }
+  .lock-screen {
+    position: fixed; inset: 0; z-index: 10; background: var(--bg);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .lock-box { width: 100%; max-width: 360px; }
+  .lock-box h1 { margin-bottom: 8px; }
+  .lock-box .btn { width: 100%; margin-top: 14px; }
 </style>
 </head>
 <body>
+  <div class="lock-screen" id="lock-screen" hidden>
+    <div class="lock-box">
+      <h1>Locked</h1>
+      <p class="hint" id="lock-prompt">Enter your PIN to unlock.</p>
+      <label class="field" for="lock-input" id="lock-label" style="margin-top:16px">PIN</label>
+      <input type="password" id="lock-input" autocomplete="current-password">
+      <p class="error" id="lock-error" role="alert"></p>
+      <button class="btn primary" id="lock-unlock">Unlock</button>
+    </div>
+  </div>
+
   <h1>Generator</h1>
 
   <div class="tabs" role="tablist">
@@ -191,6 +218,33 @@
     <summary>Generator history</summary>
     <div id="history-list"><p class="history-empty">Nothing yet. History is kept in memory only and cleared when you close the app.</p></div>
   </details>
+
+  <h2>App lock</h2>
+  <div class="card" id="lock-card">
+    <p class="hint" id="lock-status" style="margin-top:0">No lock set. Anyone who opens the app can use the generator.</p>
+    <div id="lock-setup">
+      <label class="field" for="lock-type" style="margin-top:14px">Lock type</label>
+      <select id="lock-type">
+        <option value="pin" selected>PIN (4-8 digits)</option>
+        <option value="password">Password (8+ characters)</option>
+      </select>
+      <label class="field" for="lock-new" style="margin-top:14px">New PIN or password</label>
+      <input type="password" id="lock-new" autocomplete="new-password">
+      <label class="field" for="lock-confirm" style="margin-top:14px">Confirm</label>
+      <input type="password" id="lock-confirm" autocomplete="new-password">
+    </div>
+    <div id="lock-current-row" hidden>
+      <label class="field" for="lock-current" style="margin-top:14px">Current PIN or password</label>
+      <input type="password" id="lock-current" autocomplete="current-password">
+    </div>
+    <p class="error" id="lock-card-error" role="alert"></p>
+    <div class="btn-row">
+      <button class="btn primary" id="lock-set">Set lock</button>
+      <button class="btn" id="lock-now" hidden>Lock now</button>
+      <button class="btn danger" id="lock-remove" hidden>Remove lock</button>
+    </div>
+    <p class="hint">The lock is stored on this device as a PBKDF2 hash. It stops casual access, but it is not account security: clearing the app data removes it, and the generator itself stores no secrets.</p>
+  </div>
 
   <p class="note">Generated on this device with crypto.getRandomValues. Values are never sent anywhere or stored. Only your options are remembered.</p>
 
@@ -367,13 +421,13 @@
     } catch { /* fall back to defaults */ }
   }
 
-  function setMode(name) {
+  function setMode(name, gen = true) {
     mode = name;
     for (const n of ['password', 'passphrase', 'username']) {
       $('tab-' + n).classList.toggle('active', n === name);
       $('panel-' + n).hidden = n !== name;
     }
-    generate();
+    if (gen) generate();
   }
   for (const name of ['password', 'passphrase', 'username']) {
     $('tab-' + name).addEventListener('click', () => setMode(name));
@@ -384,10 +438,179 @@
   document.querySelectorAll('input, select').forEach((el) =>
     el.addEventListener('change', () => generate()));
 
+  // App lock: a local PIN or password gate. Only a PBKDF2 verifier is
+  // stored, never the PIN or password itself. Unlock state lives in
+  // memory, so every fresh open of the app asks again.
+  const LOCK_KEY = 'generator-lock-v1';
+  const ATTEMPTS_KEY = 'generator-lock-attempts';
+  const LOCK_ITERATIONS = 210000;
+  let unlocked = false;
+
+  const b64 = (bytes) => btoa(String.fromCharCode(...bytes));
+  const unb64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+
+  async function derive(secret, salt, iterations) {
+    const key = await crypto.subtle.importKey(
+      'raw', new TextEncoder().encode(secret), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, key, 256);
+    return new Uint8Array(bits);
+  }
+
+  function readLock() {
+    try { return JSON.parse(localStorage.getItem(LOCK_KEY) || 'null'); }
+    catch { return null; }
+  }
+
+  async function verifyLock(secret) {
+    const lock = readLock();
+    if (!lock) return true;
+    const derived = await derive(secret, unb64(lock.salt), lock.iterations);
+    const expected = unb64(lock.hash);
+    let diff = derived.length ^ expected.length;
+    for (let i = 0; i < Math.min(derived.length, expected.length); i++) {
+      diff |= derived[i] ^ expected[i];
+    }
+    return diff === 0;
+  }
+
+  function readAttempts() {
+    try { return JSON.parse(localStorage.getItem(ATTEMPTS_KEY) || '{"count":0,"until":0}'); }
+    catch { return { count: 0, until: 0 }; }
+  }
+
+  function showLockScreen() {
+    const lock = readLock();
+    if (!lock) return;
+    unlocked = false;
+    current = '';
+    history.length = 0;
+    renderHistory();
+    $('value').textContent = '';
+    $('meta').textContent = '';
+    const isPin = lock.type === 'pin';
+    $('lock-prompt').textContent = isPin
+      ? 'Enter your PIN to unlock.' : 'Enter your password to unlock.';
+    $('lock-label').textContent = isPin ? 'PIN' : 'Password';
+    const input = $('lock-input');
+    input.value = '';
+    input.inputMode = isPin ? 'numeric' : 'text';
+    input.autocomplete = 'current-password';
+    $('lock-error').textContent = '';
+    $('lock-screen').hidden = false;
+    input.focus();
+  }
+
+  async function tryUnlock() {
+    const attempts = readAttempts();
+    const wait = Math.ceil((attempts.until - Date.now()) / 1000);
+    if (wait > 0) {
+      $('lock-error').textContent = `Too many attempts. Try again in ${wait} seconds.`;
+      return;
+    }
+    const secret = $('lock-input').value;
+    if (!secret) return;
+    $('lock-unlock').disabled = true;
+    const ok = await verifyLock(secret);
+    $('lock-unlock').disabled = false;
+    if (ok) {
+      localStorage.removeItem(ATTEMPTS_KEY);
+      unlocked = true;
+      $('lock-screen').hidden = true;
+      $('lock-input').value = '';
+      generate(false);
+      return;
+    }
+    attempts.count += 1;
+    if (attempts.count >= 5) {
+      attempts.until = Date.now() + 30000;
+      attempts.count = 0;
+      $('lock-error').textContent = 'Too many attempts. Try again in 30 seconds.';
+    } else {
+      $('lock-error').textContent = `Wrong ${readLock()?.type === 'pin' ? 'PIN' : 'password'}.`;
+    }
+    localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(attempts));
+    $('lock-input').select();
+    window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('error');
+  }
+
+  function refreshLockCard() {
+    const lock = readLock();
+    $('lock-status').textContent = lock
+      ? `Lock is on (${lock.type === 'pin' ? 'PIN' : 'password'}). The app asks for it on every open.`
+      : 'No lock set. Anyone who opens the app can use the generator.';
+    $('lock-set').textContent = lock ? 'Change lock' : 'Set lock';
+    $('lock-now').hidden = !lock;
+    $('lock-remove').hidden = !lock;
+    $('lock-current-row').hidden = !lock;
+    if (lock) $('lock-type').value = lock.type;
+  }
+
+  function validateSecret(type, secret) {
+    if (type === 'pin') {
+      return /^[0-9]{4,8}$/.test(secret) ? '' : 'PIN must be 4 to 8 digits.';
+    }
+    return secret.length >= 8 ? '' : 'Password must be at least 8 characters.';
+  }
+
+  async function setLock() {
+    const error = $('lock-card-error');
+    error.textContent = '';
+    const existing = readLock();
+    if (existing && !(await verifyLock($('lock-current').value))) {
+      error.textContent = 'Current PIN or password is wrong.';
+      return;
+    }
+    const type = $('lock-type').value;
+    const secret = $('lock-new').value;
+    const problem = validateSecret(type, secret);
+    if (problem) { error.textContent = problem; return; }
+    if (secret !== $('lock-confirm').value) {
+      error.textContent = 'Confirmation does not match.';
+      return;
+    }
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const hash = await derive(secret, salt, LOCK_ITERATIONS);
+    localStorage.setItem(LOCK_KEY, JSON.stringify({
+      type, salt: b64(salt), hash: b64(hash), iterations: LOCK_ITERATIONS,
+    }));
+    localStorage.removeItem(ATTEMPTS_KEY);
+    $('lock-new').value = '';
+    $('lock-confirm').value = '';
+    $('lock-current').value = '';
+    unlocked = true;
+    refreshLockCard();
+    $('lock-status').textContent = 'Lock set. It will be asked on the next open.';
+  }
+
+  async function removeLock() {
+    const error = $('lock-card-error');
+    error.textContent = '';
+    if (!(await verifyLock($('lock-current').value))) {
+      error.textContent = 'Current PIN or password is wrong.';
+      return;
+    }
+    localStorage.removeItem(LOCK_KEY);
+    localStorage.removeItem(ATTEMPTS_KEY);
+    $('lock-current').value = '';
+    refreshLockCard();
+  }
+
+  $('lock-unlock').addEventListener('click', tryUnlock);
+  $('lock-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') tryUnlock();
+  });
+  $('lock-set').addEventListener('click', setLock);
+  $('lock-remove').addEventListener('click', removeLock);
+  $('lock-now').addEventListener('click', showLockScreen);
+
   loadOptions();
+  refreshLockCard();
   window.Telegram?.WebApp?.ready();
   window.Telegram?.WebApp?.expand();
-  setMode(mode);
+  setMode(mode, false);
+  if (readLock()) showLockScreen();
+  else { unlocked = true; generate(false); }
 </script>
 </body>
 </html>

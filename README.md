@@ -16,6 +16,12 @@ pass through Telegram's servers or sit in a chat history.
 - **Username**: random word, two random words, or random characters,
   with capitalization and an optional number.
 
+An optional app lock (PIN or password) can be set in the app. Only a
+PBKDF2 verifier (210000 iterations, random salt) is stored on the device;
+unlock state is kept in memory, so the app asks on every open. Five wrong
+attempts lock entry for 30 seconds. This is a casual-access gate, not
+account security: clearing app data removes it.
+
 The interface follows the Bitwarden generator layout. Options are
 remembered in localStorage; generated values are not stored, and the
 generator history lives in memory only for the current session.
