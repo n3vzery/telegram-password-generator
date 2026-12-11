@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Generator</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #0e1621);
+    --surface: var(--tg-theme-secondary-bg-color, #17212b);
+    --text: var(--tg-theme-text-color, #ffffff);
+    --muted: var(--tg-theme-hint-color, #7f91a4);
+    --accent: var(--tg-theme-button-color, #2ea6ff);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --border: rgba(127, 145, 164, .25);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .tabs {
+    display: flex; gap: 4px; padding: 4px; border: 1px solid var(--border);
+    border-radius: 999px; background: var(--surface);
+  }
+  .tabs button {
+    flex: 1; border: 0; border-radius: 999px; padding: 10px 4px;
+    background: transparent; color: var(--muted); font: inherit; font-weight: 600;
+    cursor: pointer;
+  }
+  .tabs button.active { background: #d7e3f4; color: #17212b; }
+  .output {
+    margin-top: 16px; padding: 18px; border: 1px solid var(--border);
+    border-radius: 16px; background: var(--surface);
+  }
+  .value {
+    min-height: 56px; font: 600 20px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    word-break: break-all; user-select: all;
+  }
+  .meta { margin-top: 8px; color: var(--muted); font-size: 14px; }
+  .actions { display: flex; gap: 10px; margin-top: 14px; }
+  .actions button {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+    border: 0; border-radius: 12px; padding: 13px; font: inherit; font-weight: 600;
+    cursor: pointer; background: var(--accent); color: var(--accent-text);
+  }
+  .actions button.secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+  .actions svg { width: 18px; height: 18px; }
+  .panel { margin-top: 16px; padding: 6px 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+  .row {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+  }
+  .row:last-child { border-bottom: 0; }
+  .row label { flex: 1; }
+  .row .hint { display: block; color: var(--muted); font-size: 13px; }
+  input[type="range"] { width: 150px; accent-color: var(--accent); }
+  .num { min-width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
+  .switch { position: relative; width: 50px; height: 30px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span {
+    position: absolute; inset: 0; border-radius: 999px; background: var(--border);
+    transition: background .15s;
+  }
+  .switch span::after {
+    content: ""; position: absolute; width: 24px; height: 24px; left: 3px; top: 3px;
+    border-radius: 50%; background: #fff; transition: transform .15s;
+  }
+  .switch input:checked + span { background: var(--accent); }
+  .switch input:checked + span::after { transform: translateX(20px); }
+  select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px; font: inherit;
+  }
+  .note { margin-top: 16px; color: var(--muted); font-size: 13px; text-align: center; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="tabs" role="tablist">
+    <button id="tab-password" class="active">Password</button>
+    <button id="tab-passphrase">Passphrase</button>
+    <button id="tab-username">Username</button>
+  </div>
+
+  <div class="output">
+    <div class="value" id="value"></div>
+    <div class="meta" id="meta"></div>
+    <div class="actions">
+      <button id="copy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        <span id="copy-label">Копировать</span>
+      </button>
+      <button id="regen" class="secondary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        Ещё
+      </button>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-password">
+    <div class="row">
+      <label>Длина</label>
+      <input type="range" id="pw-length" min="8" max="64" value="20">
+      <span class="num" id="pw-length-num">20</span>
+    </div>
+    <div class="row"><label>Заглавные буквы<span class="hint">A-Z</span></label>
+      <label class="switch"><input type="checkbox" id="pw-upper" checked><span></span></label></div>
+    <div class="row"><label>Строчные буквы<span class="hint">a-z</span></label>
+      <label class="switch"><input type="checkbox" id="pw-lower" checked><span></span></label></div>
+    <div class="row"><label>Цифры<span class="hint">0-9</span></label>
+      <label class="switch"><input type="checkbox" id="pw-digits" checked><span></span></label></div>
+    <div class="row"><label>Символы<span class="hint">!@#$%^&amp;*</span></label>
+      <label class="switch"><input type="checkbox" id="pw-symbols" checked><span></span></label></div>
+    <div class="row"><label>Без похожих символов<span class="hint">убрать 0 O 1 l I</span></label>
+      <label class="switch"><input type="checkbox" id="pw-ambiguous"><span></span></label></div>
+  </div>
+
+  <div class="panel" id="panel-passphrase" hidden>
+    <div class="row">
+      <label>Слов</label>
+      <input type="range" id="pp-words" min="3" max="10" value="5">
+      <span class="num" id="pp-words-num">5</span>
+    </div>
+    <div class="row"><label>Разделитель</label>
+      <select id="pp-sep">
+        <option value="-" selected>дефис -</option>
+        <option value="_">подчёркивание _</option>
+        <option value=".">точка .</option>
+        <option value=" ">пробел</option>
+      </select></div>
+    <div class="row"><label>Каждое слово с заглавной</label>
+      <label class="switch"><input type="checkbox" id="pp-cap" checked><span></span></label></div>
+    <div class="row"><label>Добавить цифру в конец</label>
+      <label class="switch"><input type="checkbox" id="pp-digit"><span></span></label></div>
+  </div>
+
+  <div class="panel" id="panel-username" hidden>
+    <div class="row"><label>Тип</label>
+      <select id="un-type">
+        <option value="words" selected>два слова</option>
+        <option value="word">одно слово</option>
+        <option value="random">случайные символы</option>
+      </select></div>
+    <div class="row"><label>С заглавной буквы</label>
+      <label class="switch"><input type="checkbox" id="un-cap" checked><span></span></label></div>
+    <div class="row"><label>Добавить число</label>
+      <label class="switch"><input type="checkbox" id="un-number" checked><span></span></label></div>
+  </div>
+
+  <p class="note">Генерация происходит на этом устройстве через crypto.getRandomValues. Значение никуда не отправляется и не сохраняется.</p>
+
+<script>
+  const WORDS = __WORDLIST__;
+  const $ = (id) => document.getElementById(id);
+  let mode = 'password';
+
+  // Uniform random integer in [0, max) via rejection sampling.
+  function randInt(max) {
+    const limit = Math.floor(0x100000000 / max) * max;
+    const buf = new Uint32Array(1);
+    do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+    return buf[0] % max;
+  }
+  const pick = (arr) => arr[randInt(arr.length)];
+
+  function genPassword() {
+    const sets = [];
+    if ($('pw-upper').checked) sets.push('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+    if ($('pw-lower').checked) sets.push('abcdefghijklmnopqrstuvwxyz');
+    if ($('pw-digits').checked) sets.push('0123456789');
+    if ($('pw-symbols').checked) sets.push('!@#$%^&*()-_=+[]{};:,.<>?');
+    if (!sets.length) sets.push('abcdefghijklmnopqrstuvwxyz');
+    let pool = sets.join('');
+    if ($('pw-ambiguous').checked) pool = pool.replace(/[0O1lI]/g, '');
+    const length = Number($('pw-length').value);
+    // Guarantee at least one char from each enabled set, then shuffle.
+    const chars = sets.map((s) => {
+      const clean = $('pw-ambiguous').checked ? s.replace(/[0O1lI]/g, '') : s;
+      return clean[randInt(clean.length)];
+    });
+    while (chars.length < length) chars.push(pool[randInt(pool.length)]);
+    for (let i = chars.length - 1; i > 0; i--) {
+      const j = randInt(i + 1);
+      [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+    const bits = Math.round(length * Math.log2(pool.length));
+    return { value: chars.join(''), meta: `Энтропия: около ${bits} бит` };
+  }
+
+  function genPassphrase() {
+    const count = Number($('pp-words').value);
+    const sep = $('pp-sep').value;
+    let words = Array.from({ length: count }, () => pick(WORDS));
+    if ($('pp-cap').checked) words = words.map((w) => w[0].toUpperCase() + w.slice(1));
+    let value = words.join(sep);
+    let bits = count * Math.log2(WORDS.length);
+    if ($('pp-digit').checked) { value += randInt(10); bits += Math.log2(10); }
+    return { value, meta: `Энтропия: около ${Math.round(bits)} бит, список EFF из ${WORDS.length} слов` };
+  }
+
+  function genUsername() {
+    const type = $('un-type').value;
+    const cap = (w) => $('un-cap').checked ? w[0].toUpperCase() + w.slice(1) : w;
+    let value;
+    if (type === 'random') {
+      const pool = 'abcdefghijklmnopqrstuvwxyz';
+      value = Array.from({ length: 10 }, () => pool[randInt(pool.length)]).join('');
+      if ($('un-cap').checked) value = cap(value);
+    } else if (type === 'word') {
+      value = cap(pick(WORDS));
+    } else {
+      value = cap(pick(WORDS)) + cap(pick(WORDS));
+    }
+    if ($('un-number').checked) value += randInt(1000);
+    return { value, meta: 'Случайное имя пользователя' };
+  }
+
+  function generate() {
+    const gen = mode === 'password' ? genPassword
+      : mode === 'passphrase' ? genPassphrase : genUsername;
+    const { value, meta } = gen();
+    $('value').textContent = value;
+    $('meta').textContent = meta;
+    $('copy-label').textContent = 'Копировать';
+  }
+
+  for (const name of ['password', 'passphrase', 'username']) {
+    $('tab-' + name).addEventListener('click', () => {
+      mode = name;
+      for (const n of ['password', 'passphrase', 'username']) {
+        $('tab-' + n).classList.toggle('active', n === name);
+        $('panel-' + n).hidden = n !== name;
+      }
+      generate();
+    });
+  }
+
+  $('regen').addEventListener('click', generate);
+  $('copy').addEventListener('click', async () => {
+    const text = $('value').textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    $('copy-label').textContent = 'Скопировано';
+    window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success');
+  });
+
+  for (const id of ['pw-length', 'pp-words']) {
+    $(id).addEventListener('input', () => {
+      $(id + '-num').textContent = $(id).value;
+      generate();
+    });
+  }
+  document.querySelectorAll('input[type="checkbox"], select').forEach((el) =>
+    el.addEventListener('change', generate));
+
+  window.Telegram?.WebApp?.ready();
+  window.Telegram?.WebApp?.expand();
+  generate();
+</script>
+</body>
+</html>
