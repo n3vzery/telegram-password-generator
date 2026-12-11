@@ -156,7 +156,7 @@
   <div id="panel-password">
     <div class="card">
       <label class="field" for="pw-length">Length</label>
-      <input type="number" id="pw-length" min="5" max="128" value="20" inputmode="numeric">
+      <input type="number" id="pw-length" min="5" max="128" value="14" inputmode="numeric">
       <p class="hint">Value must be between 5 and 128. Use 14 characters or more to generate a strong password.</p>
     </div>
     <div class="card">
@@ -405,12 +405,12 @@
         const el = $(id);
         data[id] = el.type === 'checkbox' ? el.checked : el.value;
       }
-      localStorage.setItem('generator-options', JSON.stringify(data));
+      localStorage.setItem('generator-options-v2', JSON.stringify(data));
     } catch { /* options are a convenience, not a requirement */ }
   }
   function loadOptions() {
     try {
-      const data = JSON.parse(localStorage.getItem('generator-options') || '{}');
+      const data = JSON.parse(localStorage.getItem('generator-options-v2') || '{}');
       for (const id of OPTION_IDS) {
         if (!(id in data)) continue;
         const el = $(id);

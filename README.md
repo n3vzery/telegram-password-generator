@@ -8,7 +8,7 @@ pass through Telegram's servers or sit in a chat history.
 
 ## Tabs
 
-- **Password**: length 5-128, upper/lower/digits/symbols toggles, minimum
+- **Password**: length 5-128 (default 14), upper/lower/digits/symbols toggles, minimum
   numbers and special characters, optional removal of ambiguous
   characters (`0 O 1 l I`).
 - **Passphrase**: 3-20 words from the EFF large wordlist (7776 words),
