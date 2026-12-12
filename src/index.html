@@ -334,7 +334,14 @@
       } else if (window.external && 'notify' in window.external) {
         window.external.notify(JSON.stringify({ eventType, eventData }));
       } else if (window.parent !== window) {
-        window.parent.postMessage(JSON.stringify({ eventType, eventData }), '*');
+        const message = JSON.stringify({ eventType, eventData });
+        for (const origin of [
+          'https://web.telegram.org',
+          'https://webk.telegram.org',
+          'https://weba.telegram.org',
+        ]) {
+          window.parent.postMessage(message, origin);
+        }
       }
     } catch { /* not inside Telegram */ }
   }
@@ -347,6 +354,17 @@
       const raw = params.get('tgWebAppThemeParams');
       if (!raw) return;
       const theme = JSON.parse(raw);
+      const luminance = (hex) => {
+        const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+          .map((v) => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+        return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+      };
+      if (/^#[0-9a-fA-F]{6}$/.test(theme.bg_color || '')
+          && /^#[0-9a-fA-F]{6}$/.test(theme.text_color || '')) {
+        const ratio = (Math.max(luminance(theme.bg_color), luminance(theme.text_color)) + 0.05)
+          / (Math.min(luminance(theme.bg_color), luminance(theme.text_color)) + 0.05);
+        if (ratio < 3) return;
+      }
       for (const [key, value] of Object.entries(theme)) {
         if (!/^[a-z_]+$/.test(key) || !/^#[0-9a-fA-F]{6}$/.test(value)) continue;
         document.documentElement.style.setProperty(
@@ -357,6 +375,7 @@
 
   const $ = (id) => document.getElementById(id);
   let mode = 'password';
+  let unlocked = false;
   let current = '';
   const history = [];
 
@@ -537,6 +556,7 @@
   }
 
   function generate(pushHistory = true) {
+    if (!unlocked) return;
     if (pushHistory && current) {
       history.unshift(current);
       history.length = Math.min(history.length, 20);
@@ -554,6 +574,7 @@
   }
 
   async function copyText(text) {
+    if (!unlocked || !text) return;
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -622,11 +643,11 @@
   });
   $('pw-length-range').addEventListener('input', (e) => {
     $('pw-length').value = e.target.value;
-    generate();
+    generate(false);
   });
   $('pp-words-range').addEventListener('input', (e) => {
     $('pp-words').value = e.target.value;
-    generate();
+    generate(false);
   });
 
   // App lock: a local PIN or password gate. Only a PBKDF2 verifier is
@@ -635,7 +656,6 @@
   const LOCK_KEY = 'generator-lock-v1';
   const ATTEMPTS_KEY = 'generator-lock-attempts';
   const LOCK_ITERATIONS = 210000;
-  let unlocked = false;
   let lockBusy = false;
 
   const b64 = (bytes) => btoa(String.fromCharCode(...bytes));
@@ -707,6 +727,9 @@
     input.autocomplete = 'current-password';
     $('lock-error').textContent = '';
     $('lock-screen').hidden = false;
+    for (const el of document.body.children) {
+      if (el.id !== 'lock-screen') el.inert = true;
+    }
     input.focus();
   }
 
@@ -730,6 +753,7 @@
       localStorage.removeItem(ATTEMPTS_KEY);
       unlocked = true;
       $('lock-screen').hidden = true;
+      for (const el of document.body.children) el.inert = false;
       $('lock-input').value = '';
       generate(false);
       return;

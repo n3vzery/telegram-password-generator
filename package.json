@@ -2,8 +2,8 @@
   "name": "telegram-password-generator",
   "private": true,
   "devDependencies": {
-    "@tgcloud/cli": "^0.3.0",
-    "eff-diceware-passphrase": "^3.0.0"
+    "@tgcloud/cli": "0.3.0",
+    "eff-diceware-passphrase": "3.0.0"
   },
   "scripts": {
     "build": "node build.mjs",
