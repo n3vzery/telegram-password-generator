@@ -8,89 +8,143 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <style>
   :root {
-    --bg: var(--tg-theme-bg-color, #101820);
-    --surface: var(--tg-theme-secondary-bg-color, #1b2733);
-    --field: var(--tg-theme-bg-color, #131e29);
+    --bg: var(--tg-theme-bg-color, #0f1419);
+    --surface: var(--tg-theme-secondary-bg-color, #1a222c);
+    --field: var(--tg-theme-bg-color, #121a22);
     --text: var(--tg-theme-text-color, #f2f5f8);
-    --muted: var(--tg-theme-hint-color, #93a5b5);
-    --accent: var(--tg-theme-button-color, #175ddc);
-    --border: rgba(147, 165, 181, .35);
+    --muted: var(--tg-theme-hint-color, #8b9bab);
+    --accent: var(--tg-theme-button-color, #2a7de1);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --border: rgba(139, 155, 171, .22);
     --digit: #4da3ff;
     --symbol: #ff6b5e;
+    --ok: #3fb96f;
+    --warn: #e8b93e;
+    --bad: #ff6b5e;
+    --radius: 14px;
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0 auto; padding: 16px; max-width: 560px;
+    margin: 0 auto; padding: 20px 16px 32px; max-width: 560px;
     background: var(--bg); color: var(--text);
     font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
-  h1 { font-size: 20px; margin: 4px 0 16px; font-weight: 650; }
-  h2 { font-size: 16px; margin: 24px 0 10px; font-weight: 650; }
   button { font: inherit; cursor: pointer; }
-  button:focus-visible, input:focus-visible, select:focus-visible {
+  button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
     outline: 2px solid var(--accent); outline-offset: 2px;
   }
+  .app-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .app-head .mark {
+    flex: none; width: 42px; height: 42px; border-radius: 12px;
+    display: grid; place-items: center;
+    background: var(--accent); color: var(--accent-text);
+  }
+  .app-head .mark svg { width: 22px; height: 22px; }
+  .app-head h1 { font-size: 20px; margin: 0; font-weight: 650; letter-spacing: -.01em; }
+  .app-head p { margin: 1px 0 0; color: var(--muted); font-size: 13px; }
   .tabs {
-    display: flex; border: 1px solid var(--border); border-radius: 999px;
-    padding: 3px; background: var(--surface);
+    display: flex; gap: 2px; padding: 3px;
+    border-radius: 12px; background: var(--surface);
   }
   .tabs button {
-    flex: 1; min-height: 44px; border: 0; border-radius: 999px;
-    background: transparent; color: var(--text); font-weight: 550;
+    flex: 1; min-height: 42px; border: 0; border-radius: 9px;
+    background: transparent; color: var(--muted); font-weight: 550; font-size: 15px;
+    transition: background .15s ease, color .15s ease;
   }
-  .tabs button + button { border-left: 1px solid var(--border); border-radius: 0; }
-  .tabs button.active { background: #d9e6f5; color: #14202c; border-radius: 999px; }
+  .tabs button.active { background: var(--accent); color: var(--accent-text); }
   .output {
-    display: flex; align-items: flex-start; gap: 8px; margin-top: 16px;
-    padding: 16px; border: 1px solid var(--border); border-radius: 10px;
+    margin-top: 14px; padding: 18px;
+    border: 1px solid var(--border); border-radius: var(--radius);
     background: var(--surface);
   }
-  .output-main { flex: 1; min-width: 0; }
   .value {
-    font: 500 17px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    word-break: break-all; user-select: all;
+    font: 550 19px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: .01em; word-break: break-all; user-select: all; min-height: 30px;
   }
   .value .d { color: var(--digit); }
   .value .s { color: var(--symbol); }
-  .meta { margin-top: 6px; color: var(--muted); font-size: 14px; }
-  .icon-btn {
-    flex: none; width: 44px; height: 44px; display: grid; place-items: center;
-    border: 0; border-radius: 8px; background: transparent; color: var(--text);
+  .meta-row {
+    display: flex; align-items: center; gap: 10px; margin-top: 12px;
+    color: var(--muted); font-size: 13px;
   }
-  .icon-btn:active { background: var(--field); }
-  .icon-btn svg { width: 22px; height: 22px; }
+  .meter { flex: 1; height: 5px; border-radius: 3px; background: var(--field); overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 100%; border-radius: 3px; background: var(--ok); transform-origin: left; transform: scaleX(0); transition: transform .25s ease, background .25s ease; }
+  .strength { font-weight: 600; color: var(--text); white-space: nowrap; }
+  .output-actions { display: flex; gap: 10px; margin-top: 16px; }
+  .btn {
+    min-height: 48px; padding: 10px 16px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--field); color: var(--text);
+    font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform .08s ease, background .15s ease;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn svg { width: 19px; height: 19px; flex: none; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .btn.danger { color: var(--symbol); }
+  #copy { flex: 1; }
+  #regen { flex: none; width: 52px; padding: 0; }
+  h2.section {
+    font-size: 15px; font-weight: 650;
+    color: var(--muted); margin: 26px 2px 10px;
+  }
   .card {
-    border: 1px solid var(--border); border-radius: 10px;
+    border: 1px solid var(--border); border-radius: var(--radius);
     background: var(--surface); padding: 16px;
   }
-  .card + .card { margin-top: 16px; }
-  .card h3 { margin: 0 0 12px; font-size: 16px; font-weight: 650; }
-  label.field { display: block; font-weight: 550; margin-bottom: 8px; }
-  input[type="number"], input[type="text"], select {
+  .card + .card { margin-top: 10px; }
+  .card h3 { margin: 0 0 12px; font-size: 15px; font-weight: 650; }
+  label.field { display: block; font-weight: 550; font-size: 15px; margin-bottom: 8px; }
+  input[type="number"], input[type="text"], input[type="password"], select {
     width: 100%; min-height: 48px; padding: 10px 12px; font: inherit;
     color: var(--text); background: var(--field);
-    border: 1px solid var(--border); border-radius: 8px;
+    border: 1px solid var(--border); border-radius: 10px;
   }
-  .hint { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
-  .checks { display: flex; flex-wrap: wrap; gap: 8px 20px; }
-  .check {
-    display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
-    cursor: pointer;
+  .hint { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+  .length-row { display: flex; align-items: center; gap: 14px; }
+  .length-row input[type="number"] { width: 84px; flex: none; text-align: center; font-weight: 600; }
+  input[type="range"] { flex: 1; accent-color: var(--accent); height: 32px; margin: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; min-height: 42px; padding: 0 16px;
+    border: 1px solid var(--border); border-radius: 999px; cursor: pointer;
+    font: 550 15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--muted); transition: background .15s ease, color .15s ease, border-color .15s ease;
   }
-  .check input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
-  .stack > * + * { margin-top: 4px; }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip:has(input:checked) { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .switch-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    min-height: 48px; cursor: pointer; font-size: 15px; font-weight: 500;
+  }
+  .switch-row + .switch-row { border-top: 1px solid var(--border); }
+  .switch { position: relative; flex: none; width: 50px; height: 30px; }
+  .switch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .switch i {
+    position: absolute; inset: 0; border-radius: 999px; background: var(--field);
+    border: 1px solid var(--border); transition: background .18s ease; pointer-events: none;
+  }
+  .switch i::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px;
+    border-radius: 50%; background: var(--muted); transition: transform .18s ease, background .18s ease;
+  }
+  .switch input:checked + i { background: var(--accent); border-color: var(--accent); }
+  .switch input:checked + i::after { transform: translateX(20px); background: #fff; }
+  .switch input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
   details.history {
-    margin-top: 16px; border: 1px solid var(--border); border-radius: 10px;
-    background: var(--surface); padding: 4px 16px;
+    margin-top: 10px; border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--surface); padding: 0 16px;
   }
   details.history summary {
-    min-height: 48px; display: flex; align-items: center; cursor: pointer;
-    font-weight: 550; list-style: none;
+    min-height: 52px; display: flex; align-items: center; gap: 8px; cursor: pointer;
+    font-weight: 550; font-size: 15px; list-style: none;
   }
   details.history summary::-webkit-details-marker { display: none; }
-  details.history summary::after { content: ">"; margin-left: auto; color: var(--muted); }
-  details.history[open] summary::after { content: "v"; }
+  details.history summary svg { width: 18px; height: 18px; color: var(--muted); }
+  details.history summary .chev { margin-left: auto; transition: transform .18s ease; }
+  details.history[open] summary .chev { transform: rotate(180deg); }
   .history-item {
     display: flex; align-items: center; gap: 8px; padding: 10px 0;
     border-top: 1px solid var(--border);
@@ -98,30 +152,45 @@
     word-break: break-all;
   }
   .history-item span { flex: 1; min-width: 0; }
-  .history-empty { padding: 0 0 14px; color: var(--muted); font-size: 14px; }
-  .note { margin-top: 20px; color: var(--muted); font-size: 13px; }
-  [hidden] { display: none !important; }
-  .btn {
-    min-height: 48px; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border);
-    background: var(--field); color: var(--text); font-weight: 600;
+  .history-empty { padding: 0 0 14px; color: var(--muted); font-size: 13px; }
+  .icon-btn {
+    flex: none; width: 40px; height: 40px; display: grid; place-items: center;
+    border: 0; border-radius: 10px; background: transparent; color: var(--muted);
   }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn.danger { color: var(--symbol); }
+  .icon-btn:active { background: var(--field); }
+  .icon-btn svg { width: 19px; height: 19px; }
+  .note {
+    display: flex; gap: 8px; margin-top: 22px; color: var(--muted); font-size: 13px;
+  }
+  .note svg { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+  [hidden] { display: none !important; }
+  .error { color: var(--symbol); font-size: 14px; margin: 10px 0 0; min-height: 20px; }
   .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
   .btn-row .btn { flex: 1; }
-  .error { color: var(--symbol); font-size: 14px; margin: 10px 0 0; min-height: 20px; }
   .lock-screen {
     position: fixed; inset: 0; z-index: 10; background: var(--bg);
     display: flex; align-items: center; justify-content: center; padding: 16px;
   }
-  .lock-box { width: 100%; max-width: 360px; }
-  .lock-box h1 { margin-bottom: 8px; }
+  .lock-box { width: 100%; max-width: 360px; text-align: center; }
+  .lock-box .mark {
+    width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 16px;
+    display: grid; place-items: center; background: var(--surface); color: var(--accent);
+    border: 1px solid var(--border);
+  }
+  .lock-box .mark svg { width: 26px; height: 26px; }
+  .lock-box h1 { font-size: 20px; margin: 0 0 6px; font-weight: 650; }
+  .lock-box label.field { text-align: left; }
   .lock-box .btn { width: 100%; margin-top: 14px; }
+  .lock-box input { text-align: center; font-size: 18px; letter-spacing: .12em; }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
 </style>
 </head>
 <body>
   <div class="lock-screen" id="lock-screen" hidden>
     <div class="lock-box">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
       <h1>Locked</h1>
       <p class="hint" id="lock-prompt">Enter your PIN to unlock.</p>
       <label class="field" for="lock-input" id="lock-label" style="margin-top:16px">PIN</label>
@@ -131,7 +200,13 @@
     </div>
   </div>
 
-  <h1>Generator</h1>
+  <header class="app-head">
+    <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></div>
+    <div>
+      <h1>Generator</h1>
+      <p>Passwords, passphrases and usernames, on this device</p>
+    </div>
+  </header>
 
   <div class="tabs" role="tablist">
     <button id="tab-password" class="active" role="tab">Password</button>
@@ -140,33 +215,36 @@
   </div>
 
   <div class="output">
-    <div class="output-main">
-      <div class="value" id="value"></div>
-      <div class="meta" id="meta"></div>
+    <div class="value" id="value"></div>
+    <div class="meta-row">
+      <span class="strength" id="strength"></span>
+      <div class="meter" id="meter"><i id="meter-fill"></i></div>
+      <span id="meta"></span>
     </div>
-    <button class="icon-btn" id="regen" aria-label="Generate again" title="Generate again">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-    </button>
-    <button class="icon-btn" id="copy" aria-label="Copy" title="Copy">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-    </button>
+    <div class="output-actions">
+      <button class="btn primary" id="copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span id="copy-label">Copy</span></button>
+      <button class="btn" id="regen" aria-label="Generate again" title="Generate again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+    </div>
   </div>
 
-  <h2>Options</h2>
+  <h2 class="section">Options</h2>
 
   <div id="panel-password">
     <div class="card">
       <label class="field" for="pw-length">Length</label>
-      <input type="number" id="pw-length" min="5" max="128" value="14" inputmode="numeric">
+      <div class="length-row">
+        <input type="range" id="pw-length-range" min="5" max="64" value="14" aria-label="Password length">
+        <input type="number" id="pw-length" min="5" max="128" value="14" inputmode="numeric">
+      </div>
       <p class="hint">Value must be between 5 and 128. Use 14 characters or more to generate a strong password.</p>
     </div>
     <div class="card">
       <h3>Include</h3>
-      <div class="checks">
-        <label class="check"><input type="checkbox" id="pw-upper" checked> A-Z</label>
-        <label class="check"><input type="checkbox" id="pw-lower" checked> a-z</label>
-        <label class="check"><input type="checkbox" id="pw-digits" checked> 0-9</label>
-        <label class="check"><input type="checkbox" id="pw-symbols" checked> !@#$%^&amp;*</label>
+      <div class="chips">
+        <label class="chip"><input type="checkbox" id="pw-upper" checked>A-Z</label>
+        <label class="chip"><input type="checkbox" id="pw-lower" checked>a-z</label>
+        <label class="chip"><input type="checkbox" id="pw-digits" checked>0-9</label>
+        <label class="chip"><input type="checkbox" id="pw-symbols" checked>!@#$%^&amp;*</label>
       </div>
       <div class="two">
         <div>
@@ -178,25 +256,23 @@
           <input type="number" id="pw-min-special" min="0" max="128" value="1" inputmode="numeric">
         </div>
       </div>
-      <div class="stack" style="margin-top:8px">
-        <label class="check"><input type="checkbox" id="pw-ambiguous"> Avoid ambiguous characters</label>
-      </div>
+      <div style="margin-top:8px"><label class="switch-row"><span>Avoid ambiguous characters</span><span class="switch"><input type="checkbox" id="pw-ambiguous"><i></i></span></label></div>
     </div>
   </div>
 
   <div id="panel-passphrase" hidden>
     <div class="card">
       <label class="field" for="pp-words">Number of words</label>
-      <input type="number" id="pp-words" min="3" max="20" value="6" inputmode="numeric">
+      <div class="length-row">
+        <input type="range" id="pp-words-range" min="3" max="20" value="6" aria-label="Number of words">
+        <input type="number" id="pp-words" min="3" max="20" value="6" inputmode="numeric">
+      </div>
       <p class="hint">Value must be between 3 and 20. Use 6 words or more to generate a strong passphrase.</p>
     </div>
     <div class="card">
       <label class="field" for="pp-sep">Word separator</label>
       <input type="text" id="pp-sep" value="-" maxlength="3" autocomplete="off">
-      <div class="stack" style="margin-top:8px">
-        <label class="check"><input type="checkbox" id="pp-cap"> Capitalize</label>
-        <label class="check"><input type="checkbox" id="pp-number"> Include number</label>
-      </div>
+      <div style="margin-top:8px"><label class="switch-row"><span>Capitalize</span><span class="switch"><input type="checkbox" id="pp-cap"><i></i></span></label><label class="switch-row"><span>Include number</span><span class="switch"><input type="checkbox" id="pp-number"><i></i></span></label></div>
     </div>
   </div>
 
@@ -208,19 +284,16 @@
         <option value="words">Two random words</option>
         <option value="random">Random characters</option>
       </select>
-      <div class="stack" style="margin-top:8px">
-        <label class="check"><input type="checkbox" id="un-cap" checked> Capitalize</label>
-        <label class="check"><input type="checkbox" id="un-number" checked> Include number</label>
-      </div>
+      <div style="margin-top:8px"><label class="switch-row"><span>Capitalize</span><span class="switch"><input type="checkbox" id="un-cap" checked><i></i></span></label><label class="switch-row"><span>Include number</span><span class="switch"><input type="checkbox" id="un-number" checked><i></i></span></label></div>
     </div>
   </div>
 
   <details class="history" id="history">
-    <summary>Generator history</summary>
+    <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>Generator history<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
     <div id="history-list"><p class="history-empty">Nothing yet. History is kept in memory only and cleared when you close the app.</p></div>
   </details>
 
-  <h2>App lock</h2>
+  <h2 class="section">App lock</h2>
   <div class="card" id="lock-card">
     <p class="hint" id="lock-status" style="margin-top:0">No lock set. Anyone who opens the app can use the generator.</p>
     <div id="lock-setup">
@@ -247,7 +320,7 @@
     <p class="hint">The lock is stored on this device as a PBKDF2 hash. It stops casual access, but it is not account security: clearing the app data removes it, and other pages on this same site origin could read or delete it. The generator itself stores no secrets.</p>
   </div>
 
-  <p class="note">Generated on this device with crypto.getRandomValues. Values are never sent anywhere or stored. Only your options are remembered.</p>
+  <p class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span>Generated on this device with crypto.getRandomValues. Values are never sent anywhere or stored. Only your options are remembered.</span></p>
 
 <script>
   const WORDS = __WORDLIST__;
@@ -371,7 +444,7 @@
       names.map((name) => sets[name].length),
       names.map((name) => guaranteed[name]),
     ));
-    return { value: chars.join(''), meta: `Length: ${length} · about ${bits} bits of entropy` };
+    return { value: chars.join(''), bits, meta: `${length} chars · ${bits} bits` };
   }
 
   function genPassphrase() {
@@ -382,7 +455,7 @@
     let value = words.join(sep);
     let bits = count * Math.log2(WORDS.length);
     if ($('pp-number').checked) { value += randInt(10); bits += Math.log2(10); }
-    return { value, meta: `Length: ${value.length} · about ${Math.round(bits)} bits of entropy` };
+    return { value, bits: Math.round(bits), meta: `${value.length} chars · ${Math.round(bits)} bits` };
   }
 
   function genUsername() {
@@ -399,7 +472,7 @@
       value = cap(pick(WORDS));
     }
     if ($('un-number').checked) value += String(randInt(10000)).padStart(4, '0');
-    return { value, meta: `Length: ${value.length}` };
+    return { value, bits: null, meta: `${value.length} chars` };
   }
 
   function renderValue(value) {
@@ -439,6 +512,30 @@
     }
   }
 
+
+  function renderStrength(bits) {
+    const label = $('strength');
+    const fill = $('meter-fill');
+    if (bits === null || bits === undefined) {
+      label.textContent = '';
+      $('meter').hidden = true;
+      return;
+    }
+    $('meter').hidden = false;
+    const [word, color] = bits < 40 ? ['Weak', 'var(--bad)']
+      : bits < 65 ? ['Fair', 'var(--warn)']
+      : bits < 90 ? ['Strong', 'var(--ok)']
+      : ['Excellent', 'var(--ok)'];
+    label.textContent = word;
+    fill.style.transform = 'scaleX(' + Math.min(1, bits / 128) + ')';
+    fill.style.background = color;
+  }
+
+  function syncRanges() {
+    $('pw-length-range').value = Math.min(64, clamp($('pw-length').value, 5, 128));
+    $('pp-words-range').value = clamp($('pp-words').value, 3, 20);
+  }
+
   function generate(pushHistory = true) {
     if (pushHistory && current) {
       history.unshift(current);
@@ -447,10 +544,12 @@
     }
     const gen = mode === 'password' ? genPassword
       : mode === 'passphrase' ? genPassphrase : genUsername;
-    const { value, meta } = gen();
+    const { value, meta, bits } = gen();
     current = value;
     renderValue(value);
     $('meta').textContent = meta;
+    renderStrength(bits);
+    syncRanges();
     saveOptions();
   }
 
@@ -466,6 +565,12 @@
       ta.remove();
     }
     tgHaptic('success');
+    const label = $('copy-label');
+    if (label && text === current) {
+      label.textContent = 'Copied';
+      clearTimeout(copyText.timer);
+      copyText.timer = setTimeout(() => { label.textContent = 'Copy'; }, 1400);
+    }
   }
 
   const OPTION_IDS = [
@@ -511,8 +616,18 @@
 
   $('regen').addEventListener('click', () => generate());
   $('copy').addEventListener('click', () => copyText(current));
-  document.querySelectorAll('input, select').forEach((el) =>
-    el.addEventListener('change', () => generate()));
+  document.querySelectorAll('input, select').forEach((el) => {
+    if (el.type === 'range') return;
+    el.addEventListener('change', () => generate());
+  });
+  $('pw-length-range').addEventListener('input', (e) => {
+    $('pw-length').value = e.target.value;
+    generate();
+  });
+  $('pp-words-range').addEventListener('input', (e) => {
+    $('pp-words').value = e.target.value;
+    generate();
+  });
 
   // App lock: a local PIN or password gate. Only a PBKDF2 verifier is
   // stored, never the PIN or password itself. Unlock state lives in
