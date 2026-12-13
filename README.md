@@ -1,42 +1,95 @@
 # FastPasswordBot
 
-Telegram Mini App that generates passwords, passphrases and usernames.
+A Telegram Mini App that generates passwords, passphrases and usernames
+on your device. Nothing it generates is sent to a server or stored, so
+values never pass through Telegram's servers or sit in a chat history.
 
-Generation happens entirely on the device with `crypto.getRandomValues`.
-Nothing is sent to a server and nothing is stored, so generated values never
-pass through Telegram's servers or sit in a chat history.
+## Use it
 
-## Tabs
+- Bot: [@FastPasswordBot](https://t.me/FastPasswordBot). Open the Mini
+  App from the menu button at the bottom left of the chat.
+- In a browser: https://n3vzery.github.io/telegram-password-generator/
 
-- **Password**: length 5-128 (default 14), upper/lower/digits/symbols toggles, minimum
-  numbers and special characters, optional removal of ambiguous
-  characters (`0 O 1 l I`).
-- **Passphrase**: 3-20 words from the EFF large wordlist (7776 words),
-  custom separator, capitalization and an optional trailing digit.
-- **Username**: random word, two random words, or random characters,
-  with capitalization and an optional number.
+The bot itself never generates anything in chat. Any message to it gets
+a reply pointing at the Mini App, because a password sent in chat would
+stay in the chat history.
 
-An optional app lock (PIN or password) can be set in the app. Only a
-PBKDF2 verifier (210000 iterations, random salt) is stored on the device;
-unlock state is kept in memory, so the app asks on every open. Five wrong
-attempts lock entry for 30 seconds. This is a casual-access gate, not
-account security: clearing app data removes it.
+## What it generates
 
-The interface follows the Bitwarden generator layout. Options are
-remembered in localStorage; generated values are not stored, and the
-generator history lives in memory only for the current session.
+Three tabs, with a strength meter and an entropy estimate in bits for
+passwords and passphrases. The interface follows the Bitwarden
+generator layout.
 
-## Build
+- Password: 5 to 128 characters, 14 by default. Toggles for uppercase,
+  lowercase, digits and symbols, a minimum count for numbers and for
+  special characters, and an option to drop ambiguous characters
+  (`0 O 1 l I`).
+- Passphrase: 3 to 20 words, 6 by default, drawn from the EFF large
+  wordlist of 7,776 words. Custom separator, optional capitalization
+  and an optional trailing digit.
+- Username: one random word, two random words, or random characters,
+  with optional capitalization and a trailing number.
 
-```
+Generator history holds the last 20 values in memory only. Closing the
+app clears it.
+
+## Privacy
+
+Generation runs in the page with `crypto.getRandomValues`, with
+rejection sampling so every character and word is picked uniformly.
+The page loads no external scripts, makes no network requests, and
+sends nothing back to the bot.
+
+Only two things persist in `localStorage`: your generator options, and
+the app lock verifier described below. Generated values are never
+written to storage.
+
+## App lock
+
+An optional lock asks for a PIN (6 to 8 digits) or a password (8 or
+more characters) on every open. Only a PBKDF2 verifier is stored on
+the device: 210,000 iterations of SHA-256 with a random salt. The PIN
+or password itself is never stored, and unlock state lives in memory.
+Five wrong attempts block entry for 30 seconds.
+
+This stops casual access by someone holding your phone. It is not
+account security: clearing the app data removes the lock, and other
+pages on the same site origin could read or delete the verifier.
+
+## Build it yourself
+
+Requires Node.js. The whole app is one HTML file; the build inlines
+the EFF wordlist into it so passphrase generation needs no network.
+
+```bash
+git clone https://github.com/n3vzery/telegram-password-generator.git
+cd telegram-password-generator
 npm install
 npm run build
 ```
 
-This inlines the EFF wordlist into `dist/index.html` (Telegram Serverless
-static hosting) and `index.html` (GitHub Pages). The bot handler in
-`tgcloud/handlers/message.js` only points users at the Mini App; it never
-generates or sends passwords in chat.
+That writes two copies of the same built page: `dist/index.html` for
+Telegram Serverless static hosting and `index.html` at the root, which
+GitHub Pages serves. Open either file in a browser to run the
+generator without Telegram.
 
-Live Mini App: https://n3vzery.github.io/telegram-password-generator/
-Bot: https://t.me/FastPasswordBot
+The rest of the layout:
+
+- `src/index.html`: the app source, with a `__WORDLIST__` placeholder
+  the build replaces.
+- `build.mjs`: checks the wordlist has exactly 7,776 plain words, then
+  inlines it.
+- `tgcloud/handlers/message.js`: the bot handler. It only replies with
+  a pointer to the Mini App.
+- `tgcloud.jsonc`: Telegram Serverless config. Static hosting serves
+  `dist/` with a `no-referrer` policy and a frame-ancestors rule that
+  allows Telegram Web.
+
+`npm run deploy` builds and pushes to Telegram Serverless with the
+tgcloud CLI, and needs the project linked to a bot first. Coding-agent
+instructions for the platform live in [AGENTS.md](AGENTS.md), with the
+SDK reference in [docs/tgcloud-sdk.md](docs/tgcloud-sdk.md).
+
+## License
+
+This repository has no license file, so default copyright applies: ask the author before reusing the code.
