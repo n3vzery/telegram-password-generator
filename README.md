@@ -90,6 +90,16 @@ tgcloud CLI, and needs the project linked to a bot first. Coding-agent
 instructions for the platform live in [AGENTS.md](AGENTS.md), with the
 SDK reference in [docs/tgcloud-sdk.md](docs/tgcloud-sdk.md).
 
+## Donations
+
+If this project helped you, you can support its development:
+
+- **Solana**: `E61oCnHN6LX6C8sperR9qwTnfV4LNVAikeUDgduo5fTz`
+- **Ethereum**: `0xE842619E0AfF13F6440d6a2813a36273265fd7C8`
+- **Bitcoin**: `bc1qajqs67eut9zjm2s07rpxkp0xqynchmhuu4vprs`
+- **TON**: `UQBj3WVzC-SpWNS1vVeEk8HTo9m_ZpgQ0aVdHB5CQLRtjYLr`
+- **USDT (TRC20)**: `TBDtLigEyPxVyRsbPvbS3Wpq33ZQ3ErrcQ`
+
 ## License
 
 This repository has no license file, so default copyright applies: ask the author before reusing the code.
